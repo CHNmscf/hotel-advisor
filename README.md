@@ -30,7 +30,7 @@
 
 ```bash
 # 克隆项目
-git clone <repo-url>
+git clone https://github.com/CHNmscf/hotel-advisor.git
 cd hotel-advisor
 
 # 创建虚拟环境
@@ -65,9 +65,19 @@ python main.py
 uvicorn src.api.app:app --reload --port 8000
 ```
 
-### 5. 访问 API 文档
+### 5. 启动前端
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+### 6. 访问 API 文档
 
 打开 http://localhost:8000/docs 查看自动生成的 Swagger UI。
+
+前端开发服务默认运行在 http://localhost:3000，并通过 Vite proxy 访问后端 `/api`。
 
 ## 项目结构
 
@@ -96,6 +106,4 @@ hotel-advisor/
 
 ## 开发状态
 
-详见 [DEV_SPEC.md](docs/DEV_SPEC.md)
-
-
+详见 [DEV_SPEC.md](DEV_SPEC.md)

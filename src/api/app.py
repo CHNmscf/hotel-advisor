@@ -26,8 +26,11 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     try:
         from src.core.settings import get_settings
         s = get_settings()
-        key_preview = (s.search.api_key[:8] + "...") if s.search.api_key else "(空)"
-        logger.warning("🔍 搜索引擎 Provider = %s | api_key = %s", s.search.provider, key_preview)
+        logger.warning(
+            "🔍 搜索引擎 Provider = %s | api_key_configured = %s",
+            s.search.provider,
+            bool(s.search.api_key),
+        )
         logger.warning("🧠 LLM Provider = %s | text_model = %s", s.llm.provider, s.llm.text_model)
     except Exception as e:
         logger.warning("读取配置失败: %s", e)

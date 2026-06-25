@@ -25,8 +25,8 @@ agents:
 
 # 搜索引擎配置（支持: serpapi / tavily）
 search:
-  provider: tavily
-  api_key: "${SERPAPI_KEY}"   # 复用 SERPAPI_KEY 作为通用搜索 key 占位
+  provider: serpapi
+  api_key: "${SERPAPI_KEY}"
   max_results: 20
 
 # RAG 配置

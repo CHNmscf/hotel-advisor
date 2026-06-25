@@ -77,10 +77,10 @@ class TavilySearch(BaseSearch):
             if resp.status_code != 200:
                 body_preview = resp.text[:500] if resp.text else "(empty body)"
                 logger.error(
-                    "Tavily HTTP %d: %s | key_prefix=%s",
+                    "Tavily HTTP %d: %s | api_key_configured=%s",
                     resp.status_code,
                     body_preview,
-                    (self._api_key[:12] + "...") if self._api_key else "(空)",
+                    bool(self._api_key),
                 )
                 resp.raise_for_status()
 
