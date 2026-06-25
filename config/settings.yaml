@@ -1,0 +1,123 @@
+# ============================================================
+# 智能酒店甄选系统 — 主配置文件
+# 敏感信息通过环境变量注入，格式: ${ENV_VAR_NAME}
+# ============================================================
+
+# LLM 配置 (统一通义千问)
+llm:
+  provider: dashscope
+  text_model: qwen3-max               # 意图解析、推荐报告
+  fast_model: qwen3-max           # 数据提取、评价总结
+  vision_model: qwen-vl-max          # 图片分析
+  embedding_model: text-embedding-v3
+  api_key: "${DASHSCOPE_API_KEY}"
+  temperature: 0.7
+  max_tokens: 4096
+
+# Agent 配置
+agents:
+  score_weights:                      # 综合评分权重
+    price: 0.4
+    review: 0.3
+    visual: 0.3
+  max_candidates: 30                  # 候选酒店数量
+  top_k: 10                           # 最终推荐数量
+
+# 搜索引擎配置（支持: serpapi / tavily）
+search:
+  provider: tavily
+  api_key: "${SERPAPI_KEY}"   # 复用 SERPAPI_KEY 作为通用搜索 key 占位
+  max_results: 20
+
+# RAG 配置
+rag:
+  vector_store: chroma
+  persist_path: ./data/chroma
+  chunk_size: 500
+  chunk_overlap: 50
+  top_k: 5
+
+# RAG 混合检索配置 (Phase G 新增)
+rag_hybrid:
+  enabled: true                            # 是否启用混合检索
+  dense_top_k: 20                          # 稠密检索召回数
+  sparse_top_k: 20                         # 稀疏检索召回数
+  fusion_top_k: 20                         # RRF 融合后保留数
+  rerank_top_k: 5                          # 重排序后最终保留数
+  rrf_k: 60                               # RRF 公式常数
+
+# Reranker 精排配置 (Phase G 新增)
+reranker:
+  enabled: true                            # 是否启用 Reranker
+  provider: dashscope                      # dashscope | local
+  model: qwen3-rerank                      # Phase H: 推荐的 RAG 文本排序模型
+  fallback_to_rrf: true                    # Reranker 失败时降级为 RRF Top K
+
+# 数据库配置
+database:
+  host: "${DB_HOST:localhost}"
+  port: "${DB_PORT:3306}"
+  name: "${DB_NAME:hotel_advisor}"
+  user: "${DB_USER:root}"
+  password: "${DB_PASSWORD:}"
+
+# MCP 配置
+mcp:
+  transport: stdio
+  server_name: hotel-advisor
+
+# 离线证据管道配置 (Phase H 新增)
+evidence_pipeline:
+  enabled: true                              # 是否启用离线证据管道
+  seed_hotels_path: ./data/evidence/seed_hotels/
+  audit_log_path: ./data/evidence/audit_logs/
+
+  # 采集配置
+  collector:
+    provider_concurrency: 3                  # 搜索 provider 并发数
+    city_concurrency: 2                      # 城市级并发数
+    max_retry: 3                             # 最大重试次数
+    base_backoff_ms: 800                     # 退避基础延迟
+    jitter: 0.2                              # 退避抖动系数
+    candidates_per_hotel: 30                 # 每酒店候选片段数
+
+  # LLM 提炼配置
+  extractor:
+    model: qwen3-max
+    prompt_template: evidence_extract.txt
+    max_retry: 2                             # 解析失败重试次数
+    evidence_text_min: 25                    # 证据文本最少汉字数
+    evidence_text_max: 90                    # 证据文本最多汉字数
+
+  # 清洗配置
+  cleaner:
+    min_chinese_chars: 12                    # 短评过滤阈值
+    ad_keywords: ["加微信", "优惠券", "代理", "引流"]
+
+  # 入库配置
+  ingestion:
+    chunk_size: 380                          # 仅长文档使用
+    chunk_overlap: 60
+    skip_chunk_below: 90                     # 短于此字符数的证据卡不切分
+    collection_reviews: hotel_review_evidence
+    collection_guides: travel_guide_evidence
+    collection_audit: audit_shadow_corpus
+
+  # 过期配置
+  expiration:
+    search_api_soft_days: 30
+    search_api_hard_days: 90
+    manual_soft_days: 60
+    manual_hard_days: 180
+    guide_soft_days: 180
+    guide_hard_days: 365
+
+# Local observability and diagnostics
+observability:
+  enabled: true
+  event_store_path: ./data/diagnostics/events.jsonl
+  test_report_path: ./reports/diagnostics
+  retention_days: 7
+  redact_user_input: true
+  cost_estimation_enabled: true
+

@@ -1,0 +1,67 @@
+# Python bytecode / build output
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+dist/
+build/
+pip-wheel-metadata/
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Environment variables / local secrets
+.env
+.env.*
+!.env.example
+
+# Python tooling caches
+.coverage
+coverage.xml
+htmlcov/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.tox/
+.nox/
+
+# Frontend dependencies / build output
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+frontend/vite.*.log
+frontend/npm-debug.log*
+frontend/yarn-debug.log*
+frontend/yarn-error.log*
+frontend/pnpm-debug.log*
+
+# IDE / editor
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Data and local runtime artifacts
+data/chroma/*
+!data/chroma/.gitkeep
+data/documents/*
+!data/documents/.gitkeep
+data/evidence/audit_logs/*
+!data/evidence/audit_logs/.gitkeep
+data/images/*
+!data/images/.gitkeep
+data/diagnostics/
+logs/
+reports/
+*.sqlite
+*.sqlite3
+*.db
+*.jsonl
+
+# OS
+.DS_Store
+Thumbs.db
