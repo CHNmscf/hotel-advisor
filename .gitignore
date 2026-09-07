@@ -72,4 +72,4 @@ Thumbs.db
 
 # Local-only maintenance helpers (machine-specific / environment-dumping)
 scripts/check_env.bat
-tools/
+/tools/
