@@ -1,0 +1,84 @@
+version: "3.9"
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: hotel-advisor-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-hotel_advisor_dev}
+      MYSQL_DATABASE: ${DB_NAME:-hotel_advisor}
+      MYSQL_USER: ${DB_USER:-hotel_advisor}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-hotel_advisor_dev}
+    ports:
+      - "${DB_PORT:-3306}:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    command: >
+      --character-set-server=utf8mb4
+      --collation-server=utf8mb4_unicode_ci
+      --default-authentication-plugin=mysql_native_password
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      DASHSCOPE_API_KEY: ${DASHSCOPE_API_KEY}
+      SERPAPI_KEY: ${SERPAPI_KEY}
+      APP_ENV: ${APP_ENV:-development}
+      DIAGNOSTICS_ADMIN_TOKEN: ${DIAGNOSTICS_ADMIN_TOKEN:-}
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: ${DB_NAME:-hotel_advisor}
+      DB_USER: ${DB_USER:-hotel_advisor}
+      DB_PASSWORD: ${DB_PASSWORD:-hotel_advisor_dev}
+    ports:
+      - "${BACKEND_PORT:-8000}:8000"
+    volumes:
+      - chroma_data:/app/data/chroma
+      - decision_data:/app/data/decisions
+      - reputation_data:/app/data/reputation
+      - visual_data:/app/data/visual
+      - outbound_data:/app/data/outbound
+      - evidence_audit_data:/app/data/evidence/audit_logs
+      - checkpoint_data:/app/data/checkpoints
+      - diagnostics_data:/app/data/diagnostics
+      - release_report_data:/app/reports/phase_k
+    depends_on:
+      mysql:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "${FRONTEND_PORT:-3000}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  mysql_data:
+  chroma_data:
+  decision_data:
+  reputation_data:
+  visual_data:
+  outbound_data:
+  evidence_audit_data:
+  checkpoint_data:
+  diagnostics_data:
+  release_report_data:

@@ -1,0 +1,233 @@
+# ============================================================
+# 智能酒店甄选系统 — 主配置文件
+# 敏感信息通过环境变量注入，格式: ${ENV_VAR_NAME}
+# ============================================================
+
+# LLM 配置 (统一通义千问)
+llm:
+  provider: dashscope
+  text_model: qwen3-max               # 意图解析、推荐报告
+  fast_model: qwen3-max           # 数据提取、评价总结
+  vision_model: qwen-vl-max          # 图片分析
+  embedding_model: text-embedding-v3
+  api_key: "${DASHSCOPE_API_KEY}"
+  temperature: 0.7
+  max_tokens: 4096
+
+# Agent 配置
+agents:
+  score_weights:                      # 综合评分权重
+    price: 0.4
+    review: 0.3
+    visual: 0.3
+  max_candidates: 30                  # 候选酒店数量
+  top_k: 10                           # 最终推荐数量
+
+# Phase J 发布范围
+release_scope:
+  launch_city: 南昌
+  launch_hotel_min: 60
+  launch_hotel_max: 100
+  price_aggregation: false            # 当前仅跳转外部平台
+  community: false
+  outbound_links: true
+  outbound_links_path: ./data/outbound/outbound_links.jsonl
+
+decision:
+  quality_weights:
+    dynamic_reputation: 0.75
+    visual_quality: 0.25
+  recommendation_weights:
+    hotel_quality: 0.60
+    personal_match: 0.40
+  exploration_slots:
+    main: 8
+    new_hotel: 1
+    improving_hotel: 1
+  confidence_shrink_center: 50
+  quality_snapshot_path: ./data/decisions/quality_snapshots.jsonl
+  decision_audit_path: ./data/decisions/recommendation_decisions.jsonl
+  feedback_audit_path: ./data/decisions/recommendation_feedback.jsonl
+  information_review_queue_path: ./data/decisions/information_review_queue.jsonl
+
+reputation:
+  prior_weight: 3.0
+  recent_window_days: 60
+  baseline_window_days: 180
+  max_recovery_points_per_week: 5
+  snapshot_path: ./data/reputation/reputation_snapshots.jsonl
+  evidence_history_path: ./data/reputation/evidence_history.jsonl
+  half_life_days:
+    hygiene: 90
+    noise: 120
+    service: 180
+    facility: 180
+    breakfast: 180
+    location: 365
+    traffic: 365
+
+visual_v2:
+  offline_only: true
+  min_images_medium_confidence: 4
+  min_images_high_confidence: 6
+  min_scenes_high_confidence: 3
+  assessment_ttl_days: 30
+  max_claim_mismatch_penalty: 12
+  assets_path: ./data/visual/image_assets.jsonl
+  image_assessments_path: ./data/visual/image_assessments.jsonl
+  assessment_path: ./data/visual/visual_assessments.jsonl
+
+# Phase K 推荐可靠性（开发完成后先以 shadow 运行）
+phase_k:
+  enabled: true
+  mode: shadow                         # off | shadow | enforce | replay
+  config_version: phase_k_v1
+  graph_version: recommendation_graph_k1
+
+intent_v3:
+  enabled: true
+  min_auto_apply_confidence: 0.85
+  min_clarify_confidence: 0.55
+  max_operations_per_turn: 12
+  max_input_chars: 2000
+
+constraints:
+  enabled: true
+  policy_version: constraint_v1
+  strict_required_unknown_policy: exclude_from_main
+  profile_can_create_hard_constraint: false
+  max_constraints_per_request: 20
+  show_unverified_candidates: true
+
+security:
+  enabled: true
+  environment: "${APP_ENV:development}"
+  max_input_chars: 2000
+  max_model_output_chars: 20000
+  block_private_network_urls: true
+  allow_http_urls: false
+  allow_user_supplied_role: false
+  allowed_outbound_domains:
+    - ctrip.com
+    - trip.com
+    - meituan.com
+    - dianping.com
+    - douyin.com
+    - fliggy.com
+    - alitrip.com
+    - booking.com
+  diagnostics_public: false
+  diagnostics_admin_token: "${DIAGNOSTICS_ADMIN_TOKEN:}"
+
+harness:
+  enabled: true
+  total_deadline_ms: 15000
+  text_model_calls: 2
+  embedding_calls: 2
+  search_calls: 3
+  online_vision_calls: 0
+  max_input_tokens: 6000
+  max_output_tokens: 6000
+  estimated_cost_limit: 0.20
+  max_node_attempts: 3
+  checkpoint_enabled: true
+  checkpoint_path: ./data/checkpoints/phase_k.sqlite3
+  release_report_path: ./reports/phase_k/latest.json
+
+# 搜索引擎配置（支持: serpapi / tavily）
+search:
+  provider: serpapi
+  api_key: "${SERPAPI_KEY}"
+  max_results: 20
+
+# RAG 配置
+rag:
+  vector_store: chroma
+  persist_path: ./data/chroma
+  chunk_size: 500
+  chunk_overlap: 50
+  top_k: 5
+
+# RAG 混合检索配置 (Phase G 新增)
+rag_hybrid:
+  enabled: true                            # 是否启用混合检索
+  dense_top_k: 20                          # 稠密检索召回数
+  sparse_top_k: 20                         # 稀疏检索召回数
+  fusion_top_k: 20                         # RRF 融合后保留数
+  rerank_top_k: 5                          # 重排序后最终保留数
+  rrf_k: 60                               # RRF 公式常数
+
+# Reranker 精排配置 (Phase G 新增)
+reranker:
+  enabled: true                            # 是否启用 Reranker
+  provider: dashscope                      # dashscope | local
+  model: qwen3-rerank                      # Phase H: 推荐的 RAG 文本排序模型
+  fallback_to_rrf: true                    # Reranker 失败时降级为 RRF Top K
+
+# 数据库配置
+database:
+  host: "${DB_HOST:localhost}"
+  port: "${DB_PORT:3306}"
+  name: "${DB_NAME:hotel_advisor}"
+  user: "${DB_USER:root}"
+  password: "${DB_PASSWORD:}"
+
+# MCP 配置
+mcp:
+  transport: stdio
+  server_name: hotel-advisor
+
+# 离线证据管道配置 (Phase H 新增)
+evidence_pipeline:
+  enabled: true                              # 是否启用离线证据管道
+  seed_hotels_path: ./data/evidence/seed_hotels/
+  audit_log_path: ./data/evidence/audit_logs/
+
+  # 采集配置
+  collector:
+    provider_concurrency: 3                  # 搜索 provider 并发数
+    city_concurrency: 2                      # 城市级并发数
+    max_retry: 3                             # 最大重试次数
+    base_backoff_ms: 800                     # 退避基础延迟
+    jitter: 0.2                              # 退避抖动系数
+    candidates_per_hotel: 30                 # 每酒店候选片段数
+
+  # LLM 提炼配置
+  extractor:
+    model: qwen3-max
+    prompt_template: evidence_extract.txt
+    max_retry: 2                             # 解析失败重试次数
+    evidence_text_min: 25                    # 证据文本最少汉字数
+    evidence_text_max: 90                    # 证据文本最多汉字数
+
+  # 清洗配置
+  cleaner:
+    min_chinese_chars: 12                    # 短评过滤阈值
+    ad_keywords: ["加微信", "优惠券", "代理", "引流"]
+
+  # 入库配置
+  ingestion:
+    chunk_size: 380                          # 仅长文档使用
+    chunk_overlap: 60
+    skip_chunk_below: 90                     # 短于此字符数的证据卡不切分
+    collection_reviews: hotel_review_evidence
+    collection_guides: travel_guide_evidence
+    collection_audit: audit_shadow_corpus
+
+  # 过期配置
+  expiration:
+    search_api_soft_days: 30
+    search_api_hard_days: 90
+    manual_soft_days: 60
+    manual_hard_days: 180
+    guide_soft_days: 180
+    guide_hard_days: 365
+
+# Local observability and diagnostics
+observability:
+  enabled: true
+  event_store_path: ./data/diagnostics/events.jsonl
+  test_report_path: ./reports/diagnostics
+  retention_days: 7
+  redact_user_input: true
+  cost_estimation_enabled: true

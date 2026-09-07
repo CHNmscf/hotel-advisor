@@ -1,0 +1,7 @@
+[
+  {"name":"持续改善","recent_scores":[0.9,0.8,0.85,0.9,0.75],"baseline_scores":[-0.8,-0.7,-0.75,-0.8,-0.65],"expected_trend":"improving","critical":false},
+  {"name":"近期恶化","recent_scores":[-0.9,-0.8,-0.85,-0.7,-0.75],"baseline_scores":[0.8,0.7,0.75,0.8,0.65],"expected_trend":"deteriorating","critical":true},
+  {"name":"稳定良好","recent_scores":[0.7,0.75,0.7,0.8,0.65],"baseline_scores":[0.7,0.7,0.75,0.7,0.65],"expected_trend":"stable","critical":false},
+  {"name":"严重问题但样本不足","recent_scores":[-0.95,-0.9],"baseline_scores":[],"expected_trend":"uncertain","critical":true},
+  {"name":"事件时间未知","recent_scores":[],"baseline_scores":[],"unknown_scores":[0.8,0.7,0.75],"expected_trend":"uncertain","critical":false}
+]

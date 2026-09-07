@@ -1,0 +1,7 @@
+[
+  {"name":"现代新装修","dimensions":{"maintenance_newness":86,"design_coherence":82},"tags":["现代简约"],"expected":"modern"},
+  {"name":"现代宣传但明显老化","dimensions":{"maintenance_newness":38,"design_coherence":55},"tags":["现代"],"expected":"aging"},
+  {"name":"维护良好复古","dimensions":{"maintenance_newness":78,"design_coherence":80},"tags":["复古"],"expected":"well_maintained_traditional"},
+  {"name":"维护良好新中式","dimensions":{"maintenance_newness":72,"design_coherence":76},"tags":["新中式"],"expected":"well_maintained_traditional"},
+  {"name":"资料不足","dimensions":{"design_coherence":70},"tags":[],"expected":"uncertain"}
+]
